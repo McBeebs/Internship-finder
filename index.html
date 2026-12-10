@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship finder</title>
+<meta name="claude:search" content="A resume-driven internship search tool. Paste or upload a resume and it lists the skills it finds, ranks internship fields by keyword overlap, and builds one-click searches on LinkedIn, Indeed, Google Jobs and other boards. Everything runs in the browser. Also known as an internship matcher or resume-to-job search helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+/* Layout: two columns on desktop (resume + preferences left, ranked fields right); one column on phones. */
+:root{
+  --bg:#f2f5f7; --surface:#ffffff; --ink:#122029; --muted:#586a77; --line:#d8e0e6;
+  --accent:#0a6c74; --accent-soft:#dff0f1; --accent-ink:#ffffff;
+  --good:#1a7f4b; --warn:#9a5b00;
+  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e171d; --surface:#16232b; --ink:#e6eef2; --muted:#93a7b3; --line:#2a3b46;
+    --accent:#4fc3cc; --accent-soft:#16363b; --accent-ink:#06191c; --good:#5fd08d; --warn:#e5a94a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e171d; --surface:#16232b; --ink:#e6eef2; --muted:#93a7b3; --line:#2a3b46;
+  --accent:#4fc3cc; --accent-soft:#16363b; --accent-ink:#06191c; --good:#5fd08d; --warn:#e5a94a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);padding:0 16px 48px}
+.wrap{max-width:1180px;margin:0 auto}
+header{padding:32px 0 20px}
+h1{font:700 clamp(28px,4vw,40px)/1.1 var(--display);margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:600 20px/1.2 var(--display);margin:0 0 12px}
+h3{font:600 18px/1.25 var(--display);margin:0}
+header p{margin:0;max-width:62ch;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+label,.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+textarea,input[type=text],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+textarea{min-height:230px;resize:vertical;font-size:14px;line-height:1.45}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+.btn{font:600 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.status{font-size:13px;margin-top:8px;min-height:20px;color:var(--muted)}
+.status.err{color:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:420px){.two{grid-template-columns:1fr}}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:10px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:13px}
+.chip button{all:unset;cursor:pointer;color:var(--muted);padding:0 2px;line-height:1}
+.chip button:hover{color:var(--ink)}
+.chip.plain{background:var(--bg);border:1px solid var(--line)}
+.chip.miss{background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 12px}
+.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:500}
+.hint{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.tier{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--good)}
+.tier.mid{color:var(--accent)}.tier.low{color:var(--muted)}
+.meter{width:140px}
+.meter .num{font:600 13px var(--body);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;color:var(--muted)}
+.meter .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.meter .bar i{display:block;height:100%;background:var(--accent)}
+.small{font-size:13px;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.cards{display:flex;flex-direction:column;gap:14px}
+.empty{color:var(--muted);padding:12px 0}
+footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:70ch}
+.addrow{display:flex;gap:8px;margin-top:10px}
+@media (prefers-reduced-motion:no-preference){.meter .bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Find internships that fit your resume</h1>
+  <p>Add your resume. The page finds your skills, ranks the internship fields you match, and opens ready-made searches on the major job boards. Your resume stays in this browser tab and is never uploaded.</p>
+</header>
+
+<div class="grid">
+  <div class="col">
+    <section class="panel" aria-labelledby="h-resume">
+      <h2 id="h-resume">1. Your resume</h2>
+      <label for="resume">Paste the text, or upload a PDF or text file</label>
+      <textarea id="resume" spellcheck="false" aria-describedby="status"></textarea>
+      <div class="row" style="margin-top:10px">
+        <label class="btn primary" for="file" style="margin:0">Upload PDF or .txt</label>
+        <input id="file" type="file" accept=".pdf,.txt,.md,text/plain,application/pdf" hidden>
+        <button class="btn" id="clear" type="button">Clear</button>
+      </div>
+      <div class="status" id="status" role="status">Showing a made-up sample resume. Replace it with yours.</div>
+      <p class="note">Word file? Save it as PDF, or copy and paste the text.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-prefs">
+      <h2 id="h-prefs">2. What you want</h2>
+      <div class="two">
+        <div>
+          <label for="season">Internship term</label>
+          <select id="season">
+            <option value="Summer 2027" selected>Summer 2027</option>
+            <option value="Spring 2027">Spring 2027</option>
+            <option value="Fall 2027">Fall 2027</option>
+            <option value="Summer 2028">Summer 2028</option>
+            <option value="">Any term</option>
+          </select>
+        </div>
+        <div>
+          <label for="loc">Location</label>
+          <input id="loc" type="text" placeholder="City, state, or blank">
+        </div>
+      </div>
+      <div class="chk"><input id="remote" type="checkbox"><label for="remote" style="margin:0;font-weight:400">Remote only</label></div>
+      <div class="chk"><input id="useTerm" type="checkbox" checked><label for="useTerm" style="margin:0;font-weight:400">Put the term in the search words</label></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel" aria-labelledby="h-profile">
+      <h2 id="h-profile">3. What we read from your resume</h2>
+      <dl class="facts" id="facts"></dl>
+      <div id="hint"></div>
+      <div class="lbl">Skills found <span class="small" style="font-weight:400">(remove wrong ones, add missing ones)</span></div>
+      <div class="chips" id="skills"></div>
+      <form class="addrow" id="addForm">
+        <label for="addSkill" class="small" style="margin:0;align-self:center;font-weight:400;white-space:nowrap">Add skill</label>
+        <input id="addSkill" type="text" placeholder="e.g. Tableau" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="h-fields">
+      <h2 id="h-fields">4. Internship fields ranked for you</h2>
+      <p class="small" style="margin:-4px 0 12px">Fit is the share of a field's usual keywords that appear in your resume. It does not predict whether you'd get hired.</p>
+      <div class="cards" id="cards"></div>
+      <div style="margin-top:14px"><button class="btn" id="more" type="button" hidden>Show more fields</button></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-also">
+      <h2 id="h-also">Also check</h2>
+      <div class="links" id="also"></div>
+      <p class="note">Handshake needs your school login. Company career pages often post internships before the big boards do, so search the names of employers you like directly.</p>
+    </section>
+  </div>
+</div>
+
+<footer>Job boards change their search pages without notice. If a link opens a page without filters, paste the search words into the board's own search box.</footer>
+</div>
+
+<script>
+'use strict';
+/* ---------- Data: fields, with weighted keywords ---------- */
+const FIELDS=[
+ {id:'swe',name:'Software engineering',titles:['software engineer','software developer','full stack developer','backend engineer','frontend developer'],
+  kw:{'python':2,'java':2,'javascript':2,'typescript':2,'c++':2,'c#':1,'react':2,'node.js':2,'git':1,'sql':1,'rest apis':2,'docker':1,'aws':1,'data structures':3,'algorithms':3,'html':1,'css':1,'golang':1,'rust':1,'kubernetes':1,'linux':1,'computer science':3,'object-oriented':1,'unit testing':1,'agile':1,'flask':1,'django':1,'spring':1,'ci/cd':1}},
+ {id:'ml',name:'Data science and machine learning',titles:['data science','machine learning','ai research','applied scientist','nlp'],
+  kw:{'python':2,'machine learning':3,'pytorch':2,'tensorflow':2,'scikit-learn':2,'pandas':2,'numpy':1,'statistics':3,'deep learning':3,'natural language processing':2,'computer vision':2,'sql':1,'r programming':1,'data science':3,'jupyter':1,'regression':2,'data visualization':1,'linear algebra':1,'probability':2,'a/b testing':1,'mathematics':1,'opencv':1}},
+ {id:'analyst',name:'Data and business analytics',titles:['data analyst','business intelligence','analytics','business analyst','data analytics'],
+  kw:{'sql':3,'excel':2,'tableau':3,'power bi':3,'python':1,'data visualization':2,'dashboards':2,'statistics':1,'google analytics':1,'looker':1,'etl':1,'r programming':1,'vba':1,'kpi':1,'data analysis':3,'reporting':1,'a/b testing':1,'business analytics':2,'pivot tables':1}},
+ {id:'cyber',name:'Cybersecurity and IT',titles:['cybersecurity','security analyst','information security','it support','network engineer'],
+  kw:{'cybersecurity':3,'network security':3,'penetration testing':3,'siem':2,'linux':2,'networking':2,'wireshark':2,'owasp':2,'nist':2,'incident response':2,'cryptography':2,'python':1,'firewall':1,'active directory':1,'vulnerability':2,'cloud security':1,'tcp/ip':2,'information security':3}},
+ {id:'pm',name:'Product management',titles:['product manager','associate product manager','product operations','technical program manager'],
+  kw:{'product management':3,'roadmap':2,'user research':2,'agile':1,'scrum':1,'jira':1,'a/b testing':2,'sql':1,'stakeholder':2,'market research':2,'wireframes':1,'user stories':2,'go-to-market':2,'figma':1,'analytics':1,'product strategy':2,'kpi':1}},
+ {id:'design',name:'Design and UX',titles:['ux designer','product designer','graphic designer','ui designer','design'],
+  kw:{'figma':3,'ux':3,'ui':2,'user research':2,'wireframes':2,'prototyping':2,'adobe illustrator':2,'photoshop':2,'indesign':1,'sketch':1,'design systems':2,'typography':1,'usability testing':2,'branding':1,'motion graphics':1,'after effects':1,'graphic design':3,'interaction design':2}},
+ {id:'finance',name:'Finance and investment',titles:['finance','investment banking analyst','equity research','corporate finance','private equity'],
+  kw:{'financial modeling':3,'valuation':3,'excel':2,'dcf':2,'bloomberg':2,'finance':3,'accounting':1,'investment':2,'capital markets':2,'equity research':2,'portfolio':1,'financial analysis':3,'vba':1,'economics':2,'cfa':1,'m&a':2,'fixed income':1,'risk':1,'pitchbook':1,'powerpoint':1}},
+ {id:'acct',name:'Accounting and audit',titles:['audit','accounting','tax','assurance','accounting analyst'],
+  kw:{'accounting':3,'gaap':3,'audit':3,'tax':2,'quickbooks':2,'reconciliation':2,'excel':1,'financial reporting':2,'accounts payable':1,'accounts receivable':1,'sap':1,'ifrs':1,'bookkeeping':2,'cpa':2,'internal controls':2,'sox':1}},
+ {id:'consult',name:'Consulting and strategy',titles:['consulting','strategy analyst','management consulting','business strategy','operations strategy'],
+  kw:{'consulting':3,'strategy':2,'market research':2,'excel':2,'powerpoint':2,'case competition':3,'problem solving':1,'data analysis':2,'stakeholder':1,'business development':1,'presentations':1,'project management':1,'client':1,'business administration':2,'process improvement':1}},
+ {id:'marketing',name:'Marketing and communications',titles:['marketing','digital marketing','social media','brand marketing','communications'],
+  kw:{'marketing':3,'social media':3,'seo':2,'content creation':2,'google analytics':2,'copywriting':2,'email marketing':2,'canva':1,'hubspot':1,'crm':1,'public relations':2,'branding':1,'market research':1,'campaign':2,'adobe creative suite':1,'content marketing':2,'communications':2,'journalism':1,'event planning':1}},
+ {id:'eng',name:'Mechanical, electrical and civil engineering',titles:['mechanical engineering','electrical engineering','manufacturing engineer','civil engineering','hardware engineer'],
+  kw:{'solidworks':3,'autocad':3,'matlab':2,'cad':3,'mechanical engineering':3,'electrical engineering':3,'civil engineering':3,'circuit design':2,'pcb':2,'fea':2,'thermodynamics':1,'lean manufacturing':1,'six sigma':1,'embedded systems':2,'arduino':1,'3d printing':1,'gd&t':2,'labview':1,'verilog':1,'c':0}},
+ {id:'science',name:'Lab and life-science research',titles:['research','laboratory','biotechnology','clinical research','chemistry'],
+  kw:{'pcr':2,'cell culture':3,'biology':2,'chemistry':2,'laboratory':3,'research':1,'hplc':2,'western blot':2,'biochemistry':2,'data analysis':1,'gmp':1,'clinical research':2,'microscopy':2,'spectroscopy':2,'bioinformatics':2,'neuroscience':1,'r programming':1,'hipaa':1}},
+ {id:'ops',name:'Operations and supply chain',titles:['operations','supply chain','logistics','procurement','operations analyst'],
+  kw:{'supply chain':3,'logistics':3,'inventory':2,'procurement':2,'lean manufacturing':2,'six sigma':2,'excel':1,'erp':1,'sap':1,'project management':2,'process improvement':2,'forecasting':2,'warehouse':1,'operations management':2,'sql':1,'kpi':1}},
+ {id:'hr',name:'People and human resources',titles:['human resources','recruiting','talent acquisition','people operations'],
+  kw:{'recruiting':3,'human resources':3,'onboarding':2,'talent acquisition':3,'psychology':2,'employee engagement':2,'hris':2,'interviewing':1,'diversity and inclusion':1,'workday':1,'organizational behavior':2,'communication':1}}
+];
+const ALIASES={javascript:['js'],typescript:['ts'],'machine learning':['ml'],'natural language processing':['nlp'],'power bi':['powerbi'],kubernetes:['k8s'],'node.js':['nodejs','node js'],'c++':['cpp'],react:['reactjs','react.js'],'scikit-learn':['sklearn'],'rest apis':['rest api','restful'],'financial modeling':['financial models','financial modelling'],'google analytics':['ga4'],'r programming':['rstudio','ggplot','tidyverse'],'user research':['ux research'],'data analysis':['data analytics'],'stakeholder':['stakeholders'],'dashboards':['dashboard'],'data structures':['data structure'],'penetration testing':['pentesting','pen testing'],'wireframes':['wireframing','wireframe'],'campaign':['campaigns'],'golang':['go lang'],'cybersecurity':['cyber security'],'ux':['user experience'],'ui':['user interface'],'cell culture':['tissue culture']};
+const ACR=new Set(['sql','aws','html','css','seo','crm','gaap','cad','pcb','sas','siem','owasp','nist','hipaa','ux','ui','etl','kpi','erp','sap','vba','cfa','ifrs','cpa','sox','fea','pcr','hplc','gmp','hris','dcf','m&a','gd&t','ci/cd','a/b testing','tcp/ip']);
+const SPECIAL={'javascript':'JavaScript','typescript':'TypeScript','node.js':'Node.js','pytorch':'PyTorch','tensorflow':'TensorFlow','scikit-learn':'scikit-learn','power bi':'Power BI','rest apis':'REST APIs','numpy':'NumPy','pandas':'pandas','matlab':'MATLAB','solidworks':'SolidWorks','autocad':'AutoCAD','mysql':'MySQL','github':'GitHub','r programming':'R','golang':'Go','hubspot':'HubSpot','quickbooks':'QuickBooks','tableau':'Tableau','opencv':'OpenCV','wireshark':'Wireshark','bloomberg':'Bloomberg','pitchbook':'PitchBook','indesign':'InDesign','photoshop':'Photoshop','powerpoint':'PowerPoint','labview':'LabVIEW','gd&t':'GD&T','a/b testing':'A/B testing','ci/cd':'CI/CD','tcp/ip':'TCP/IP'};
+const fmt=k=>SPECIAL[k]||(ACR.has(k)?k.toUpperCase():k.replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/^(.)/,c=>c.toUpperCase()).replace(/\bAnd\b/g,'and'));
+
+const ALLKW=[...new Set(FIELDS.flatMap(f=>Object.keys(f.kw)))].filter(k=>k.length>1);
+const rxEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+const RX=new Map(ALLKW.map(k=>{
+  const forms=[k,...(ALIASES[k]||[])].map(rxEsc).join('|');
+  return [k,new RegExp('(?<![a-z0-9+#.])(?:'+forms+')(?![a-z0-9+#]|\\.[a-z])','i')];
+}));
+const canon=s=>{s=s.trim().toLowerCase();for(const k in ALIASES){if(ALIASES[k].includes(s))return k;}return s;};
+
+const SAMPLE=`ALEX MORGAN (SAMPLE RESUME, NOT A REAL PERSON)
+Chicago, IL | alex@example.com
+
+EDUCATION
+B.S. in Computer Science, minor in Statistics
+Midwest State University, Expected May 2028. GPA 3.7
+
+EXPERIENCE
+Teaching Assistant, Data Structures and Algorithms, Fall 2026
+- Led weekly labs of 30 students on recursion, graphs and Big-O analysis in Java and Python.
+
+Research Assistant, Machine Learning Lab, Summer 2026
+- Trained image classifiers with PyTorch and scikit-learn; cleaned data with pandas and NumPy.
+- Built dashboards in Tableau and wrote SQL queries to report model accuracy to the team.
+
+PROJECTS
+Campus Rides: React and Node.js web app with a PostgreSQL database, REST APIs, deployed on AWS with Docker and CI/CD.
+Course scheduler: Python and Flask tool, version-controlled in Git.
+
+SKILLS
+Python, Java, JavaScript, SQL, React, Git, Linux, Excel, Tableau, statistics, linear algebra, agile`;
+
+/* ---------- State ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={removed:new Set(),added:new Set(),detected:[],showAll:false,titleIdx:{}};
+const resume=$('#resume');
+
+function detect(text){
+  const found=[];
+  for(const [k,rx] of RX){ if(rx.test(text)) found.push(k); }
+  return found;
+}
+function skills(){
+  return [...new Set([...st.detected,...st.added])].filter(k=>!st.removed.has(k));
+}
+function parseFacts(text){
+  const out={degree:null,year:null};
+  const lvl=[[/\b(ph\.?\s?d|doctorate|doctoral)\b/i,'Doctorate'],[/(\bmaster'?s?\b|\bMBA\b|\bM\.S\.|\bM\.A\.)/,'Master\'s'],[/(\bbachelor'?s?\b|\bB\.S\.|\bB\.A\.|\bBSc\b|\bBS in\b|\bBA in\b)/i,'Bachelor\'s'],[/(\bassociate'?s?\b|\bA\.A\.S?\.)/i,'Associate']];
+  for(const [rx,name] of lvl){ if(rx.test(text)){out.degree=name;break;} }
+  const m=text.match(/(expected|anticipated|graduat\w*|class of|candidate|degree)[^\n]{0,50}?\b(20[2-3]\d)\b/i);
+  if(m) out.year=+m[2];
+  return out;
+}
+
+/* ---------- Scoring ---------- */
+function score(f,have){
+  const set=new Set(have);
+  const entries=Object.entries(f.kw).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]);
+  const top=entries.slice(0,12).reduce((s,[,w])=>s+w,0);
+  let m=0; const hit=[];
+  for(const [k,w] of entries){ if(set.has(k)){m+=w;hit.push(k);} }
+  const fit=Math.min(100,Math.round(100*m/(0.8*top)));
+  const gaps=entries.filter(([k])=>!set.has(k)).slice(0,5).map(([k])=>k);
+  return {f,fit,hit,gaps,m};
+}
+
+/* ---------- Search links ---------- */
+function query(title){
+  const season=$('#season').value, useTerm=$('#useTerm').checked;
+  return (useTerm&&season?season+' ':'')+title+' intern';
+}
+function boards(q){
+  const e=encodeURIComponent, loc=$('#loc').value.trim(), rem=$('#remote').checked;
+  const qr=rem?q+' remote':q;
+  return [
+    ['LinkedIn',`https://www.linkedin.com/jobs/search/?keywords=${e(q)}${loc?'&location='+e(loc):''}&f_JT=I${rem?'&f_WT=2':''}`],
+    ['Indeed',`https://www.indeed.com/jobs?q=${e(qr)}${loc?'&l='+e(loc):''}`],
+    ['Google Jobs',`https://www.google.com/search?q=${e(qr+(loc?' '+loc:''))}&udm=8`],
+    ['Glassdoor',`https://www.glassdoor.com/Job/jobs.htm?sc.keyword=${e(qr)}${loc?'&locKeyword='+e(loc):''}`],
+    ['ZipRecruiter',`https://www.ziprecruiter.com/jobs-search?search=${e(qr)}${loc?'&location='+e(loc):''}`],
+    ['Simplify',`https://simplify.jobs/jobs?query=${e(q)}`]
+  ];
+}
+const linkHTML=pairs=>pairs.map(([n,u])=>`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('');
+
+/* ---------- Render ---------- */
+function renderProfile(text){
+  const facts=parseFacts(text), have=skills();
+  const rows=[];
+  rows.push(['Degree',facts.degree||'Not found']);
+  rows.push(['Graduation',facts.year?String(facts.year):'Not found']);
+  rows.push(['Skills',have.length+' recognized']);
+  $('#facts').innerHTML=rows.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  const target=+(($('#season').value.match(/20\d\d/)||[])[0])||null;
+  let hint='';
+  if(facts.year&&target){
+    const d=facts.year-target;
+    if(d<=0) hint=`You graduate in ${facts.year}, so ${target} may be your last year of school. Many internship programs only take students with a year or more left. Search new-grad and full-time roles too.`;
+    else if(d<=2) hint=`Graduating in ${facts.year} puts you in the usual range for ${target} internship programs.`;
+    else hint=`Graduating in ${facts.year} makes you eligible for early-career programs for first- and second-year students. Add words like "sophomore" or "explore" to your searches.`;
+  }
+  $('#hint').innerHTML=hint?`<p class="hint">${esc(hint)}</p>`:'';
+  $('#skills').innerHTML=have.length?have.sort().map(k=>`<span class="chip">${esc(fmt(k))}<button type="button" data-rm="${esc(k)}" aria-label="Remove ${esc(fmt(k))}">×</button></span>`).join(''):'<span class="small">No skills recognized yet. Paste more of your resume, or add skills below.</span>';
+}
+function renderCards(){
+  const have=skills();
+  const all=FIELDS.map(f=>score(f,have)).filter(r=>r.m>0).sort((a,b)=>b.fit-a.fit||b.m-a.m);
+  const shown=st.showAll?all:all.slice(0,4);
+  const box=$('#cards');
+  if(!all.length){box.innerHTML='<p class="empty">No fields matched yet. Add your resume text or a few skills and the ranking will appear here.</p>';$('#more').hidden=true;return;}
+  box.innerHTML=shown.map(r=>{
+    const f=r.f, idx=st.titleIdx[f.id]||0, title=f.titles[idx];
+    const tier=r.fit>=70?['Strong match','']:r.fit>=40?['Good match','mid']:['Possible match','low'];
+    return `<article class="card" data-f="${f.id}">
+      <div class="card-head">
+        <div><div class="tier ${tier[1]}">${tier[0]}</div><h3>${esc(f.name)}</h3></div>
+        <div class="meter" role="img" aria-label="Keyword overlap ${r.fit} percent"><div class="num"><span>Keyword overlap</span><span>${r.fit}%</span></div><div class="bar"><i style="width:${r.fit}%"></i></div></div>
+      </div>
+      <div><div class="small" style="margin-bottom:6px">Your matching skills</div><div class="chips">${r.hit.map(k=>`<span class="chip plain">${esc(fmt(k))}</span>`).join('')}</div></div>
+      ${r.gaps.length?`<div><div class="small" style="margin-bottom:6px">Often listed, not on your resume. Add only what you really have.</div><div class="chips">${r.gaps.map(k=>`<span class="chip miss">${esc(fmt(k))}</span>`).join('')}</div></div>`:''}
+      <div class="row"><label class="small" style="margin:0;font-weight:400" for="t-${f.id}">Job title to search</label>
+        <select id="t-${f.id}" data-title="${f.id}" style="width:auto;max-width:100%">${f.titles.map((t,i)=>`<option value="${i}"${i===idx?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
+      <div class="links" data-links="${f.id}">${linkHTML(boards(query(title)))}</div>
+    </article>`;
+  }).join('');
+  const more=$('#more'); more.hidden=all.length<=4; more.textContent=st.showAll?'Show fewer fields':`Show ${all.length-4} more fields`;
+}
+function renderAlso(){
+  const e=encodeURIComponent;
+  $('#also').innerHTML=linkHTML([
+    ['Handshake','https://app.joinhandshake.com/stu/postings'],
+    ['USAJOBS internships',`https://www.usajobs.gov/Search/Results?k=${e('intern')}&p=1`]
+  ]);
+}
+function renderAll(){ renderProfile(resume.value); renderCards(); renderAlso(); }
+function refreshDetected(){ st.detected=detect(resume.value); renderAll(); }
+
+/* ---------- Events ---------- */
+let timer; resume.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>{setStatus('');refreshDetected();},250);});
+$('#clear').addEventListener('click',()=>{resume.value='';st.removed.clear();st.added.clear();setStatus('Cleared. Paste or upload your resume.');refreshDetected();resume.focus();});
+['season','loc','remote','useTerm'].forEach(id=>$('#'+id).addEventListener('input',renderAll));
+$('#skills').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;st.removed.add(b.dataset.rm);st.added.delete(b.dataset.rm);renderAll();});
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#addSkill');const k=canon(i.value);if(!k)return;st.removed.delete(k);st.added.add(k);i.value='';renderAll();});
+$('#cards').addEventListener('change',e=>{
+  const s=e.target.closest('[data-title]');if(!s)return;
+  const f=FIELDS.find(x=>x.id===s.dataset.title); st.titleIdx[f.id]=+s.value;
+  $(`[data-links="${f.id}"]`).innerHTML=linkHTML(boards(query(f.titles[+s.value])));
+});
+$('#more').addEventListener('click',()=>{st.showAll=!st.showAll;renderCards();});
+
+function setStatus(msg,err){const s=$('#status');s.textContent=msg;s.classList.toggle('err',!!err);}
+async function readPdf(file){
+  if(!window.pdfjsLib) throw new Error('The PDF reader did not load. Paste your resume text instead.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  let out='';
+  for(let p=1;p<=doc.numPages;p++){
+    const c=await (await doc.getPage(p)).getTextContent();
+    out+=c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n';
+  }
+  return out;
+}
+$('#file').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  setStatus('Reading '+file.name+'…');
+  try{
+    const isPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
+    const text=isPdf?await readPdf(file):await file.text();
+    if(text.trim().length<40) throw new Error('No readable text found. A scanned PDF has no text layer, so paste the text instead.');
+    resume.value=text.trim(); st.removed.clear(); st.added.clear();
+    setStatus('Loaded '+file.name+'.'); refreshDetected();
+  }catch(err){ setStatus(err.message||'Could not read that file. Paste the text instead.',true); }
+  e.target.value='';
+});
+
+resume.value=SAMPLE; refreshDetected();
+</script>
+</body>
+</html>
