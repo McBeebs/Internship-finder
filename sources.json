@@ -1,0 +1,19 @@
+{
+  "_note": "Add a company by copying a line. The token is the last part of its careers URL, e.g. job-boards.greenhouse.io/spacex -> spacex. Only Greenhouse, Lever and Ashby feeds are supported.",
+  "sources": [
+    {"company": "SpaceX", "ats": "greenhouse", "token": "spacex"},
+    {"company": "E-Space", "ats": "lever", "token": "espace"},
+    {"company": "Rocket Lab", "ats": "greenhouse", "token": "rocketlab"},
+    {"company": "Relativity Space", "ats": "greenhouse", "token": "relativity"},
+    {"company": "Anduril", "ats": "greenhouse", "token": "andurilindustries"},
+    {"company": "Astranis", "ats": "greenhouse", "token": "astranis"}
+  ],
+  "terms": {
+    "aerospace": 5, "aeronautic": 4, "propulsion": 4, "rocket": 3, "launch": 3, "flight": 3,
+    "vehicle": 3, "structur": 3, "avionics": 3, "gnc": 3, "guidance": 3, "mechanical": 3,
+    "thermal": 3, "composite": 3, "payload": 3, "satellite": 3, "spacecraft": 3, "space": 2,
+    "orbital": 2, "robotic": 2, "controls": 2, "electrical": 2, "manufacturing": 2, "test": 2,
+    "systems": 2, "materials": 2, "integration": 2, "cad": 2, "engineering": 2, "engineer": 1,
+    "design": 1, "mission": 1, "software": 1
+  }
+}

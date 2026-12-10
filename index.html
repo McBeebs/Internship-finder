@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Internship finder</title>
-<meta name="claude:search" content="A resume-driven internship search tool. Paste or upload a resume and it lists the skills it finds, ranks internship fields by keyword overlap, and builds one-click searches on LinkedIn, Indeed, Google Jobs and other boards. Everything runs in the browser. Also known as an internship matcher or resume-to-job search helper.">
+<meta name="claude:search" content="A resume-driven internship search tool with a live list of openings read from company hiring feeds. Paste or upload a resume and it lists the skills it finds, ranks internship fields by keyword overlap, and builds one-click searches on LinkedIn, Indeed, Google Jobs and other boards. Everything runs in the browser. Also known as an internship matcher or resume-to-job search helper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -83,6 +83,15 @@ textarea{min-height:230px;resize:vertical;font-size:14px;line-height:1.45}
 .empty{color:var(--muted);padding:12px 0}
 footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:70ch}
 .addrow{display:flex;gap:8px;margin-top:10px}
+ul.jobs{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.job{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.job .t{font-weight:600}.job .m{font-size:13px;color:var(--muted)}
+.job .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.badge{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:2px 6px;background:var(--accent-soft);color:var(--ink)}
+.badge.new{background:var(--accent);color:var(--accent-ink)}
+.badge.fl{background:transparent;border:1px solid var(--accent)}
+.badge.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+@media (max-width:520px){.job{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:no-preference){.meter .bar i{transition:width .3s}}
 </style>
 </head>
@@ -104,7 +113,7 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:70ch}
         <input id="file" type="file" accept=".pdf,.txt,.md,text/plain,application/pdf" hidden>
         <button class="btn" id="clear" type="button">Clear</button>
       </div>
-      <div class="status" id="status" role="status">Showing a made-up sample resume. Replace it with yours.</div>
+      <div class="status" id="status" role="status">Showing a short summary of your resume, with contact details left out. Paste the full text for a closer read.</div>
       <p class="note">Word file? Save it as PDF, or copy and paste the text.</p>
     </section>
 
@@ -132,8 +141,22 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:70ch}
   </div>
 
   <div class="col">
+    <section class="panel" aria-labelledby="h-live">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <h2 id="h-live" style="margin:0">Live openings matched to you</h2>
+        <button class="btn" id="refresh" type="button">Check now</button>
+      </div>
+      <p class="small" id="liveMeta" role="status" style="margin:8px 0 0">Loading openings…</p>
+      <div class="row" style="margin-top:8px;gap:16px">
+        <div class="chk" style="margin:0"><input id="flOnly" type="checkbox"><label for="flOnly" style="margin:0;font-weight:400">Florida only</label></div>
+        <div class="chk" style="margin:0"><input id="showAllJobs" type="checkbox"><label for="showAllJobs" style="margin:0;font-weight:400">Include roles outside my field</label></div>
+      </div>
+      <ul class="jobs" id="jobs"></ul>
+      <p class="note">Roles often require US citizenship and a minimum year in school. Read each posting's requirements before you apply.</p>
+    </section>
+
     <section class="panel" aria-labelledby="h-profile">
-      <h2 id="h-profile">3. What we read from your resume</h2>
+      <h2 id="h-profile">What we read from your resume</h2>
       <dl class="facts" id="facts"></dl>
       <div id="hint"></div>
       <div class="lbl">Skills found <span class="small" style="font-weight:400">(remove wrong ones, add missing ones)</span></div>
@@ -146,21 +169,21 @@ footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:70ch}
     </section>
 
     <section aria-labelledby="h-fields">
-      <h2 id="h-fields">4. Internship fields ranked for you</h2>
+      <h2 id="h-fields">Fields ranked for you (search links)</h2>
       <p class="small" style="margin:-4px 0 12px">Fit is the share of a field's usual keywords that appear in your resume. It does not predict whether you'd get hired.</p>
       <div class="cards" id="cards"></div>
       <div style="margin-top:14px"><button class="btn" id="more" type="button" hidden>Show more fields</button></div>
     </section>
 
     <section class="panel" aria-labelledby="h-also">
-      <h2 id="h-also">Also check</h2>
+      <h2 id="h-also">Check these directly</h2>
       <div class="links" id="also"></div>
-      <p class="note">Handshake needs your school login. Company career pages often post internships before the big boards do, so search the names of employers you like directly.</p>
+      <p class="note">These employers have no public feed the watcher can read, so check them yourself every week or two. Handshake needs your school login.</p>
     </section>
   </div>
 </div>
 
-<footer>Job boards change their search pages without notice. If a link opens a page without filters, paste the search words into the board's own search box.</footer>
+<footer>The openings list is rewritten every hour by a small GitHub job and shows only internships from the companies in sources.json. Job boards change their search pages without notice. If a link opens a page without filters, paste the search words into the board's own search box.</footer>
 </div>
 
 <script>
@@ -187,8 +210,8 @@ const FIELDS=[
   kw:{'consulting':3,'strategy':2,'market research':2,'excel':2,'powerpoint':2,'case competition':3,'problem solving':1,'data analysis':2,'stakeholder':1,'business development':1,'presentations':1,'project management':1,'client':1,'business administration':2,'process improvement':1}},
  {id:'marketing',name:'Marketing and communications',titles:['marketing','digital marketing','social media','brand marketing','communications'],
   kw:{'marketing':3,'social media':3,'seo':2,'content creation':2,'google analytics':2,'copywriting':2,'email marketing':2,'canva':1,'hubspot':1,'crm':1,'public relations':2,'branding':1,'market research':1,'campaign':2,'adobe creative suite':1,'content marketing':2,'communications':2,'journalism':1,'event planning':1}},
- {id:'eng',name:'Mechanical, electrical and civil engineering',titles:['mechanical engineering','electrical engineering','manufacturing engineer','civil engineering','hardware engineer'],
-  kw:{'solidworks':3,'autocad':3,'matlab':2,'cad':3,'mechanical engineering':3,'electrical engineering':3,'civil engineering':3,'circuit design':2,'pcb':2,'fea':2,'thermodynamics':1,'lean manufacturing':1,'six sigma':1,'embedded systems':2,'arduino':1,'3d printing':1,'gd&t':2,'labview':1,'verilog':1,'c':0}},
+ {id:'eng',name:'Aerospace, mechanical and electrical engineering',titles:['aerospace engineering','propulsion','mechanical engineering','flight test','manufacturing engineer','electrical engineering'],
+  kw:{'solidworks':3,'autocad':3,'matlab':2,'cad':3,'mechanical engineering':3,'electrical engineering':3,'civil engineering':3,'circuit design':2,'pcb':2,'fea':2,'thermodynamics':1,'lean manufacturing':1,'six sigma':1,'embedded systems':2,'arduino':1,'3d printing':1,'gd&t':2,'labview':1,'verilog':1,'aerospace engineering':3,'openrocket':2,'rocketry':2,'robotics':2,'onshape':2,'propulsion':2,'avionics':2,'systems engineering':2}},
  {id:'science',name:'Lab and life-science research',titles:['research','laboratory','biotechnology','clinical research','chemistry'],
   kw:{'pcr':2,'cell culture':3,'biology':2,'chemistry':2,'laboratory':3,'research':1,'hplc':2,'western blot':2,'biochemistry':2,'data analysis':1,'gmp':1,'clinical research':2,'microscopy':2,'spectroscopy':2,'bioinformatics':2,'neuroscience':1,'r programming':1,'hipaa':1}},
  {id:'ops',name:'Operations and supply chain',titles:['operations','supply chain','logistics','procurement','operations analyst'],
@@ -198,7 +221,7 @@ const FIELDS=[
 ];
 const ALIASES={javascript:['js'],typescript:['ts'],'machine learning':['ml'],'natural language processing':['nlp'],'power bi':['powerbi'],kubernetes:['k8s'],'node.js':['nodejs','node js'],'c++':['cpp'],react:['reactjs','react.js'],'scikit-learn':['sklearn'],'rest apis':['rest api','restful'],'financial modeling':['financial models','financial modelling'],'google analytics':['ga4'],'r programming':['rstudio','ggplot','tidyverse'],'user research':['ux research'],'data analysis':['data analytics'],'stakeholder':['stakeholders'],'dashboards':['dashboard'],'data structures':['data structure'],'penetration testing':['pentesting','pen testing'],'wireframes':['wireframing','wireframe'],'campaign':['campaigns'],'golang':['go lang'],'cybersecurity':['cyber security'],'ux':['user experience'],'ui':['user interface'],'cell culture':['tissue culture']};
 const ACR=new Set(['sql','aws','html','css','seo','crm','gaap','cad','pcb','sas','siem','owasp','nist','hipaa','ux','ui','etl','kpi','erp','sap','vba','cfa','ifrs','cpa','sox','fea','pcr','hplc','gmp','hris','dcf','m&a','gd&t','ci/cd','a/b testing','tcp/ip']);
-const SPECIAL={'javascript':'JavaScript','typescript':'TypeScript','node.js':'Node.js','pytorch':'PyTorch','tensorflow':'TensorFlow','scikit-learn':'scikit-learn','power bi':'Power BI','rest apis':'REST APIs','numpy':'NumPy','pandas':'pandas','matlab':'MATLAB','solidworks':'SolidWorks','autocad':'AutoCAD','mysql':'MySQL','github':'GitHub','r programming':'R','golang':'Go','hubspot':'HubSpot','quickbooks':'QuickBooks','tableau':'Tableau','opencv':'OpenCV','wireshark':'Wireshark','bloomberg':'Bloomberg','pitchbook':'PitchBook','indesign':'InDesign','photoshop':'Photoshop','powerpoint':'PowerPoint','labview':'LabVIEW','gd&t':'GD&T','a/b testing':'A/B testing','ci/cd':'CI/CD','tcp/ip':'TCP/IP'};
+const SPECIAL={'javascript':'JavaScript','typescript':'TypeScript','node.js':'Node.js','pytorch':'PyTorch','tensorflow':'TensorFlow','scikit-learn':'scikit-learn','power bi':'Power BI','rest apis':'REST APIs','numpy':'NumPy','pandas':'pandas','matlab':'MATLAB','solidworks':'SolidWorks','autocad':'AutoCAD','mysql':'MySQL','github':'GitHub','r programming':'R','golang':'Go','hubspot':'HubSpot','quickbooks':'QuickBooks','tableau':'Tableau','opencv':'OpenCV','wireshark':'Wireshark','bloomberg':'Bloomberg','pitchbook':'PitchBook','indesign':'InDesign','photoshop':'Photoshop','powerpoint':'PowerPoint','labview':'LabVIEW','openrocket':'OpenRocket','onshape':'Onshape','gd&t':'GD&T','a/b testing':'A/B testing','ci/cd':'CI/CD','tcp/ip':'TCP/IP'};
 const fmt=k=>SPECIAL[k]||(ACR.has(k)?k.toUpperCase():k.replace(/(^|[\s-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/^(.)/,c=>c.toUpperCase()).replace(/\bAnd\b/g,'and'));
 
 const ALLKW=[...new Set(FIELDS.flatMap(f=>Object.keys(f.kw)))].filter(k=>k.length>1);
@@ -209,27 +232,11 @@ const RX=new Map(ALLKW.map(k=>{
 }));
 const canon=s=>{s=s.trim().toLowerCase();for(const k in ALIASES){if(ALIASES[k].includes(s))return k;}return s;};
 
-const SAMPLE=`ALEX MORGAN (SAMPLE RESUME, NOT A REAL PERSON)
-Chicago, IL | alex@example.com
+const SAMPLE=`Aerospace Engineering student, University of Central Florida. B.S., expected May 2029. Honors college. Orlando, FL.
 
-EDUCATION
-B.S. in Computer Science, minor in Statistics
-Midwest State University, Expected May 2028. GPA 3.7
-
-EXPERIENCE
-Teaching Assistant, Data Structures and Algorithms, Fall 2026
-- Led weekly labs of 30 students on recursion, graphs and Big-O analysis in Java and Python.
-
-Research Assistant, Machine Learning Lab, Summer 2026
-- Trained image classifiers with PyTorch and scikit-learn; cleaned data with pandas and NumPy.
-- Built dashboards in Tableau and wrote SQL queries to report model accuracy to the team.
-
-PROJECTS
-Campus Rides: React and Node.js web app with a PostgreSQL database, REST APIs, deployed on AWS with Docker and CI/CD.
-Course scheduler: Python and Flask tool, version-controlled in Git.
-
-SKILLS
-Python, Java, JavaScript, SQL, React, Git, Linux, Excel, Tableau, statistics, linear algebra, agile`;
+Projects: high-power rocket designed and simulated in OpenRocket (Level 1 certification in progress); first place in a campus robotics challenge (designed, built, tested and programmed a launcher); autonomous submarine with onboard electronics, control troubleshooting and testing; rocket game developer.
+Certifications: aircraft maintenance and safety-check job simulation; Adobe Premiere Pro.
+Skills: Python, SolidWorks, Onshape, CAD, OpenRocket, robotics, teamwork. Languages: English, Spanish.`;
 
 /* ---------- State ---------- */
 const $=s=>document.querySelector(s);
@@ -330,7 +337,13 @@ function renderCards(){
 function renderAlso(){
   const e=encodeURIComponent;
   $('#also').innerHTML=linkHTML([
-    ['Handshake','https://app.joinhandshake.com/stu/postings'],
+    ['Blue Origin','https://www.blueorigin.com/careers/internships'],
+    ['Lockheed Martin','https://www.lockheedmartin.com/en-us/careers/candidates/students-early-careers.html'],
+    ['NASA STEM Gateway','https://stemgateway.nasa.gov/'],
+    ['NASA Pathways','https://www.nasa.gov/careers/pathways/'],
+    ['L3Harris','https://careers.l3harris.com/'],
+    ['United Launch Alliance','https://jobs.ulalaunch.com/'],
+    ['Handshake (UCF login)','https://app.joinhandshake.com/stu/postings'],
     ['USAJOBS internships',`https://www.usajobs.gov/Search/Results?k=${e('intern')}&p=1`]
   ]);
 }
@@ -374,6 +387,47 @@ $('#file').addEventListener('change',async e=>{
   }catch(err){ setStatus(err.message||'Could not read that file. Paste the text instead.',true); }
   e.target.value='';
 });
+
+/* ---------- Live openings (read from jobs.json, which the hourly GitHub job rewrites) ---------- */
+const FL_RX=/\b(FL|Florida|Orlando|Cape Canaveral|Titusville|Melbourne|Palm Bay|Kennedy|Merritt Island|Brevard|Jacksonville|Tampa|Miami|West Palm Beach|Kissimmee)\b/;
+let jobData=null,jobErr='',prevVisit=null;
+try{prevVisit=localStorage.getItem('lastVisit');}catch(e){}
+function ago(iso){
+  const m=Math.round((Date.now()-new Date(iso))/60000);
+  if(m<2)return 'just now'; if(m<60)return m+' minutes ago'; const h=Math.round(m/60);
+  if(h<48)return h+(h===1?' hour ago':' hours ago'); return Math.round(h/24)+' days ago';
+}
+function renderJobs(){
+  const meta=$('#liveMeta'), list=$('#jobs');
+  if(!jobData){meta.textContent=jobErr||'Loading openings…';list.innerHTML='';return;}
+  const flOnly=$('#flOnly').checked, all=$('#showAllJobs').checked;
+  let js=jobData.jobs.filter(j=>!j.grad_only);
+  if(flOnly) js=js.filter(j=>FL_RX.test(j.location||''));
+  const rel=js.filter(j=>j.score>0);
+  js=(all?js:rel).slice().sort((a,b)=>(b.score+(FL_RX.test(b.location)?2:0))-(a.score+(FL_RX.test(a.location)?2:0))||b.first_seen.localeCompare(a.first_seen));
+  const bad=(jobData.sources||[]).filter(s=>!s.ok), n=(jobData.sources||[]).length;
+  const checked=jobData.generated_at?'Feeds checked '+ago(jobData.generated_at)+(n?` (${n-bad.length} of ${n} reachable)`:''):'Starter list from a one-time search. The hourly watcher replaces it once it is running on GitHub';
+  meta.textContent=js.length+(js.length===1?' opening. ':' openings. ')+checked+'.'+(bad.length?' Not reachable: '+bad.map(s=>s.company).join(', ')+'.':'');
+  list.innerHTML=js.length?js.map(j=>{
+    const isNew=prevVisit?j.first_seen>prevVisit:(Date.now()-new Date(j.first_seen))<3*864e5;
+    return `<li class="job"><div><div class="t">${esc(j.title)}</div><div class="m">${esc(j.company)} · ${esc(j.location||'Location not listed')}</div>
+      <div class="badges">${isNew?'<span class="badge new">New</span>':''}${FL_RX.test(j.location||'')?'<span class="badge fl">Florida</span>':''}<span class="badge">First seen ${esc(ago(j.first_seen))}</span></div></div>
+      <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">View and apply</a></li>`;
+  }).join(''):'<li class="empty">Nothing matches right now. Try turning off the filters, or check back after the next hourly update.</li>';
+}
+async function loadJobs(){
+  try{
+    const r=await fetch('jobs.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    jobData=await r.json(); jobErr='';
+  }catch(e){ if(!jobData) jobErr='Could not load jobs.json ('+(e.message||'network error')+'). Open this page from your GitHub Pages address, not as a local file.'; }
+  renderJobs();
+}
+$('#refresh').addEventListener('click',loadJobs);
+['flOnly','showAllJobs'].forEach(id=>$('#'+id).addEventListener('input',renderJobs));
+setInterval(()=>{if(!document.hidden)loadJobs();},5*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadJobs();});
+loadJobs().then(()=>{try{localStorage.setItem('lastVisit',new Date().toISOString());}catch(e){}});
 
 resume.value=SAMPLE; refreshDetected();
 </script>

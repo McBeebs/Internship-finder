@@ -1,0 +1,62 @@
+{
+ "generated_at": null,
+ "sources": [],
+ "seed_note": "Starter list from a web search on 2026-12-10. The hourly job replaces it.",
+ "jobs": [
+  {
+   "id": "seed:0",
+   "company": "SpaceX",
+   "title": "Summer 2027 Engineering Internship/Co-op",
+   "location": "Multiple locations, see posting",
+   "url": "https://job-boards.greenhouse.io/spacex/jobs/8621740002",
+   "posted": null,
+   "first_seen": "2026-12-10T00:00:00+00:00",
+   "score": 3,
+   "grad_only": false
+  },
+  {
+   "id": "seed:1",
+   "company": "United Launch Alliance",
+   "title": "Aerospace Engineering Internship Summer 2027",
+   "location": "Centennial, CO",
+   "url": "https://jobs.ulalaunch.com/job/Centennial-Aerospace-Engineering-Internship-Summer-2027-CO-80112/1427399400/",
+   "posted": null,
+   "first_seen": "2026-12-10T00:00:00+00:00",
+   "score": 10,
+   "grad_only": false
+  },
+  {
+   "id": "seed:2",
+   "company": "SpaceX",
+   "title": "Summer 2027 Civil Engineering Internship",
+   "location": "Multiple locations, see posting",
+   "url": "https://job-boards.greenhouse.io/spacex/jobs/8636144002",
+   "posted": null,
+   "first_seen": "2026-12-10T00:00:00+00:00",
+   "score": 3,
+   "grad_only": false
+  },
+  {
+   "id": "seed:3",
+   "company": "SpaceX",
+   "title": "Spring 2027 Software Engineering Internship/Co-op",
+   "location": "Multiple locations, see posting",
+   "url": "https://job-boards.greenhouse.io/spacex/jobs/8621756002",
+   "posted": null,
+   "first_seen": "2026-12-10T00:00:00+00:00",
+   "score": 4,
+   "grad_only": false
+  },
+  {
+   "id": "seed:4",
+   "company": "E-Space",
+   "title": "E-Space 2027 Summer Internship, Arlington TX",
+   "location": "Arlington, TX",
+   "url": "https://jobs.lever.co/espace/296ec3b9-550d-440a-a2c4-1e8fc6dd648b",
+   "posted": null,
+   "first_seen": "2026-12-10T00:00:00+00:00",
+   "score": 2,
+   "grad_only": false
+  }
+ ]
+}
